@@ -1,0 +1,12 @@
+[Unit]
+Description=Mount ChromeOS metadata partition
+DefaultDependencies=no
+Requires=dev-mmcblk0p11.device
+After=systemd-udev-trigger.service
+After=dev-mmcblk0p11.device
+
+[Mount]
+What=/dev/mmcblk0p11
+Where=/run/crosmetadata
+Type=ext4
+Options=ro,nodev,nosuid,noexec,noatime

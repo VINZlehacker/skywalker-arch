@@ -1,0 +1,77 @@
+pkgname=linux-aarch64
+pkgver=6.6.r154
+pkgrel=1
+pkgdesc="MT8189 Linux kernel (using ChromeOS fork)"
+arch=("aarch64")
+url="https://chromium.googlesource.com/chromiumos/third_party/kernel"
+license=("GPL-2.0-only")
+depends=("kmod" "linux-firmware")
+provides=("linux=$pkgver")
+conflicts=("linux")
+replaces=("linux")
+source=("linux::git+https://chromium.googlesource.com/chromiumos/third_party/kernel#branch=release-R154-16805.B-chromeos-6.6" "skywalker.config" "skywalker.patch")
+sha256sums=("SKIP" "SKIP" "SKIP")
+
+prepare() {
+	local _src="$srcdir/linux"
+	local _out="$_src"
+	cd "$_src"
+	git apply "$srcdir/skywalker.patch"
+	make O="$_out" ARCH=arm64 LLVM=1 defconfig
+	scripts/kconfig/merge_config.sh -m -O "$_out" "$_out/.config" chromeos/config/chromeos/arm64/chromiumos-mediatek.flavour.config "$srcdir/skywalker.config"
+	scripts/config --file "$_out/.config" --set-str LOCALVERSION "-skywalker"
+	scripts/config --file "$_out/.config" --disable LOCALVERSION_AUTO
+	scripts/config --file "$_out/.config" --enable INITRAMFS_COMPRESSION_NONE
+	scripts/config --file "$_out/.config" --set-str INITRAMFS_SOURCE "$srcdir/initramfs.cpio"
+	scripts/config --file "$_out/.config" --enable BLK_DEV_INITRD
+	scripts/config --file "$_out/.config" --enable CRYPTO_LZ4
+	make O="$_out" ARCH=arm64 LLVM=1 olddefconfig
+	touch "$srcdir/initramfs.cpio"
+}
+
+build() {
+	local _src="$srcdir/linux"
+	local _out="$_src"
+	cd "$_src"
+	make O="$_out" ARCH=arm64 LLVM=1 -j$(nproc) modules dtbs -j$(nproc)
+	local kver
+	kver=$(make -s O="$_out" ARCH=arm64 LLVM=1 kernelrelease)
+	rm -rf $srcdir/modroot
+	mkdir -p $srcdir/modroot/usr
+	ln -s usr/lib $srcdir/modroot/lib
+	make O="$_out" ARCH=arm64 LLVM=1 INSTALL_MOD_PATH="$srcdir/modroot/usr" modules_install
+	depmod -ab "$srcdir/modroot" "$kver"
+	mkinitcpio -k "$kver" -r "$srcdir/modroot" -z cat -g "$srcdir/initramfs.cpio"
+	make O="$_out" ARCH=arm64 LLVM=1 -j$(nproc) Image -j$(nproc)
+	dd if=/dev/zero of="$_out/arch/arm64/boot/bootloader.stub" bs=512 count=1 status=none
+	cd "$_out/arch/arm64/boot/dts/mediatek"
+	"$_src/chromeos/scripts/cros_make_fit.py" \
+		-A arm64 \
+		-O linux \
+		-n "$pkgname" \
+		-c "lzma -9" \
+		-k "$_src/arch/arm64/boot/Image" \
+		--chromeos-config /mnt/rootfs/usr/share/chromeos-config/yaml/config.yaml \
+		--dtb-config "$_src/arch/arm64/boot/dts/mediatek/mt8189-skywalker.yaml" \
+		-vo "$_out/arch/arm64/boot/vmlinux.fit"
+}
+
+package() {
+	local _src="$srcdir/linux"
+	local _out="$_src"
+	cd "$_src"
+	local kver
+	kver=$(make -s O="$_out" ARCH=arm64 LLVM=1 kernelrelease)
+	install -Dm644 "$_out/arch/arm64/boot/Image" "$pkgdir/boot/Image"
+	install -Dm644 "$_out/arch/arm64/boot/bootloader.stub" "$pkgdir/boot/bootloader.stub"
+	install -Dm644 "$_out/.config" "$pkgdir/usr/lib/modules/$kver/config"
+	install -Dm644 "$_out/System.map" "$pkgdir/boot/System.map"
+	install -Dm644 "$_out/arch/arm64/boot/vmlinux.fit" "$pkgdir/boot/vmlinux.fit"
+	make O="$_out" ARCH=arm64 LLVM=1 INSTALL_MOD_PATH="$pkgdir/usr" modules_install
+	rm -f "$pkgdir/usr/lib/modules/$kver/build"
+	rm -f "$pkgdir/usr/lib/modules/$kver/source"
+	mkdir -p "$pkgdir/boot/dtbs/mediatek"
+	for f in "$_out/arch/arm64/boot/dts/mediatek/"*.dtb*; do
+		install -Dm644 "$f" "$pkgdir/boot/dtbs/mediatek/$(basename "$f")"
+	done
+}

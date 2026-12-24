@@ -1,0 +1,62 @@
+#!/bin/bash
+set -Eeuo pipefail
+
+ROOT=/mnt/stateful_partition/arch
+KEY=68B3537F39A313B3E574D06777193F152BDBE6A6
+
+mkdir -p "${ROOT}"
+if [[ -n "$(ls -A "${ROOT}")" ]]; then
+    echo "Error: '${ROOT}' must be empty!"
+    exit 1
+fi
+
+cleanup() {
+    rm -rf "${TMP}"
+}
+trap cleanup EXIT
+
+TMP="$(mktemp -d)"
+mkdir -m 700 "${TMP}/gnupg"
+
+echo "[1/6] Downloading arch Linux..."
+curl -fL http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz -o "${TMP}/arch.tar.gz"
+
+echo "[2/6] Downloading signature..."
+curl -fL http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz.sig -o "${TMP}/arch.tar.gz.sig"
+
+echo "[3/6] Downloading public key..."
+curl -fL "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x${KEY}" -o "${TMP}/arch-key.asc"
+
+echo "[4/6] Importing public key..."
+GNUPGHOME="${TMP}/gnupg" gpg --batch --no-autostart --import "${TMP}/arch-key.asc"
+
+echo "[5/6] Checking fingerprint..."
+if [[ "$(GNUPGHOME="${TMP}/gnupg" gpg --with-colons --fingerprint ${KEY} | awk -F: '$1 == "fpr" {print $10; exit}')" != ${KEY} ]]; then
+    echo "Error: invalid fingerprint!"
+    exit 1
+fi
+
+echo "[6/6] Checking PGP signature..."
+if ! GNUPGHOME="${TMP}/gnupg" gpg --status-fd 1 --verify "${TMP}/arch.tar.gz.sig" "${TMP}/arch.tar.gz" | grep -F "[GNUPG:] VALIDSIG ${KEY}" >/dev/null; then
+    echo "ÃError invalid key..."
+    exit 1
+fi
+
+echo "[+] Extracting archive..."
+bsdtar -xpf "${TMP}/arch.tar.gz" -C "${ROOT}"
+
+echo "[+] Extracting sysroot patch..."
+bsdtar -xpf /usr/local/arch/sysroot.tar.gz -C "${ROOT}"
+
+echo "[+] Finalizing installation"
+arch-exec pacman-key --init
+arch-exec pacman-key --populate archlinuxarm
+arch-exec bash -c 'printf "\n[options]\nIgnorePkg = linux-aarch64\n" >> /etc/pacman.conf'
+arch-exec pacman -Syu sudo git vboot-utils plasma-meta konsole  --noconfirm
+arch-exec bash -c 'cd /tmp; git clone --depth=1 https://chromium.googlesource.com/chromiumos/platform/vboot_reference; cp -a vboot_reference/tests/devkeys /usr/share/vboot'
+arch-exec pacman -U /mnt/rootfs/usr/local/arch/linux-aarch64.pkg.tar.xz --noconfirm
+arch-exec generate-kpart
+arch-exec systemctl enable NetworkManager.service
+arch-exec systemctl enable plasmalogin.service
+
+echo "Done"

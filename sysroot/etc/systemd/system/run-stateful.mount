@@ -1,0 +1,11 @@
+[Unit]
+Description=Mount decrypted ChromeOS STATE
+DefaultDependencies=no
+Requires=cros-stateful-unlock.service
+After=cros-stateful-unlock.service
+
+[Mount]
+What=/dev/mapper/cros-stateful
+Where=/run/stateful
+Type=ext4
+Options=rw,noatime

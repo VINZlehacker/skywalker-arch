@@ -1,0 +1,6 @@
+build/
+cros-stateful-unlock/target/
+kernel/pkg/
+kernel/src/
+kernel/linux/
+kernel/linux-aarch64*.pkg.tar.xz

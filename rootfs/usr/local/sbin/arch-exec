@@ -1,0 +1,36 @@
+#!/bin/bash
+set -Eeuo pipefail
+
+ROOT=/mnt/stateful_partition/arch
+
+cleanup() {
+	pkill gpg-agent || true # TODO: something that target only the chroot
+	umount -R "${ROOT}"
+	rmdir "${ROOT}/mnt/rootfs"
+	mount -o remount,rw /sys/kernel/security
+	echo -n "${ROOT}" > /sys/kernel/security/chromiumos/inode_security_policies/block_symlink
+	echo -n "${ROOT}" > /sys/kernel/security/chromiumos/inode_security_policies/block_fifo
+	mount -o remount,ro /sys/kernel/security
+}
+trap cleanup EXIT INT TERM
+
+mount --bind "${ROOT}" "${ROOT}"
+mount -o remount,bind,suid,dev,exec "${ROOT}"
+mount --rbind /dev "${ROOT}/dev"
+mount --rbind /proc "${ROOT}/proc"
+mount --rbind /sys "${ROOT}/sys"
+mount -t tmpfs tmpfs "${ROOT}/tmp"
+mount -t tmpfs tmpfs "${ROOT}/run"
+mkdir -p "${ROOT}/run/systemd/resolve"
+cp /etc/resolv.conf "${ROOT}/run/systemd/resolve/resolv.conf"
+mkdir "${ROOT}/mnt/rootfs"
+mount --bind / "${ROOT}/mnt/rootfs"
+mount --bind /usr/local "${ROOT}/mnt/rootfs/usr/local"
+mount --rbind /home "${ROOT}/mnt/rootfs/home"
+
+mount -o remount,rw /sys/kernel/security
+echo -n "${ROOT}" > /sys/kernel/security/chromiumos/inode_security_policies/allow_symlink
+echo -n "${ROOT}" > /sys/kernel/security/chromiumos/inode_security_policies/allow_fifo
+mount -o remount,ro /sys/kernel/security
+
+chroot "${ROOT}" "$@"

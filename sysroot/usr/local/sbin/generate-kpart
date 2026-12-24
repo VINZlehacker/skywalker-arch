@@ -1,0 +1,11 @@
+#!/bin/bash
+set -Eeuo pipefail
+
+vbutil_kernel --pack /boot/vmlinux.kpart \
+    --keyblock /usr/share/vboot/devkeys/kernel.keyblock \
+    --signprivate /usr/share/vboot/devkeys/kernel_data_key.vbprivk \
+    --version 3 \
+    --vmlinuz /boot/vmlinux.fit \
+    --bootloader /boot/bootloader.stub \
+    --config /boot/cmdline.txt \
+    --arch arm64

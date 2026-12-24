@@ -1,0 +1,14 @@
+[Unit]
+Description=Unlock ChromeOS STATE partition
+DefaultDependencies=no
+Requires=run-crosmetadata.mount
+Requires=dev-mmcblk0p1.device
+Requires=dev-tpm0.device
+After=run-crosmetadata.mount
+After=dev-mmcblk0p1.device
+After=dev-tpm0.device
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cros-stateful-unlock
+RemainAfterExit=yes

@@ -1,0 +1,17 @@
+loglevel=7
+printk.time=1
+
+systemd.log_level=info
+systemd.log_target=kmsg
+systemd.show_status=1
+systemd.status_unit_format=combined
+systemd.log_color=0
+
+rd.systemd.log_level=info
+rd.systemd.log_target=kmsg
+rd.systemd.show_status=1
+rd.systemd.status_unit_format=combined
+rd.systemd.log_color=0
+
+rd.udev.log_level=info
+udev.log_level=info
