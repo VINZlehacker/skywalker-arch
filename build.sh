@@ -9,7 +9,7 @@ mkdir build
 
 # Kernel
 cd kernel
-makepkg -esf
+makepkg -sf
 cp linux-aarch64*.pkg.tar.xz ../build/linux-aarch64.pkg.tar.xz
 cd ..
 

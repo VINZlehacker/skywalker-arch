@@ -38,7 +38,7 @@ fi
 
 echo "[6/6] Checking PGP signature..."
 if ! GNUPGHOME="${TMP}/gnupg" gpg --status-fd 1 --verify "${TMP}/arch.tar.gz.sig" "${TMP}/arch.tar.gz" | grep -F "[GNUPG:] VALIDSIG ${KEY}" >/dev/null; then
-    echo "ÃError invalid key..."
+    echo "Error invalid key..."
     exit 1
 fi
 

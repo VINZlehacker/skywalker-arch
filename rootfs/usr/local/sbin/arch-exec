@@ -31,4 +31,4 @@ echo -n "${ROOT}" > /sys/kernel/security/chromiumos/inode_security_policies/allo
 echo -n "${ROOT}" > /sys/kernel/security/chromiumos/inode_security_policies/allow_fifo
 mount -o remount,ro /sys/kernel/security
 
-unshare --pid --fork --kill-child --mount-proc="${ROOT}/proc" -- chroot "${ROOT}" $@
+unshare --pid --fork --kill-child --mount-proc="${ROOT}/proc" -- chroot "${ROOT}" "$@"
