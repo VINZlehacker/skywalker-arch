@@ -7,12 +7,6 @@ trap error ERR
 rm -rf build
 mkdir build
 
-# Kernel
-cd kernel
-makepkg -sf
-cp linux-aarch64*.pkg.tar.xz ../build/linux-aarch64.pkg.tar.xz
-cd ..
-
 # Chromeos's stateful unlock
 cd cros-stateful-unlock
 cargo build --release
@@ -26,6 +20,12 @@ cp build/cros-stateful-unlock build/sysroot/usr/local/bin/cros-stateful-unlock
 cd build/sysroot
 tar -czvf ../sysroot.tar.gz .
 cd ../..
+
+# Kernel
+cd kernel
+INITCPIO_OVERLAY="$(pwd)/../build/sysroot" makepkg -sf "$@"
+cp linux-aarch64*.pkg.tar.xz ../build/linux-aarch64.pkg.tar.xz
+cd ..
 
 # Rootfs
 cp -r rootfs build/rootfs
