@@ -1,0 +1,14 @@
+#!/bin/bash
+set -Eeuo pipefail
+intdis=$(rootdev -s -d)
+if (( $(cgpt show -n "$intdis" -i 2 -P) > $(cgpt show -n "$intdis" -i 4 -P) )); then
+	kernpart=${intdis}p4
+	kernnum=4
+else
+	kernpart=${intdis}p2
+	kernnum=2
+fi
+arch-exec dd if=/boot/vmlinux.kpart of=$kernpart bs=4M conv=fsync status=none
+cgpt add -i $kernnum -P 15 -E 0 -S 0 -T 1 $intdis
+sync
+reboot -f

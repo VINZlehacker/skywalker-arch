@@ -1,5 +1,5 @@
 #!/bin/bash
-set -E
+set -Eeuo pipefail
 error() {
 	echo "build failed"
 }
@@ -18,7 +18,7 @@ cp -r sysroot build/sysroot
 mkdir -p build/sysroot/usr/local/bin
 cp build/cros-stateful-unlock build/sysroot/usr/local/bin/cros-stateful-unlock
 cd build/sysroot
-tar -czvf ../sysroot.tar.gz .
+tar --owner root --group root -czvf ../sysroot.tar.gz .
 cd ../..
 
 # Kernel
@@ -33,5 +33,5 @@ mkdir -p build/rootfs/usr/local/arch
 cp build/sysroot.tar.gz build/rootfs/usr/local/arch/sysroot.tar.gz
 cp build/linux-aarch64.pkg.tar.xz build/rootfs/usr/local/arch/linux-aarch64.pkg.tar.xz
 cd build/rootfs
-tar -czvf ../rootfs.tar.gz .
+tar --owner root --group root -czvf ../rootfs.tar.gz .
 cd ../..

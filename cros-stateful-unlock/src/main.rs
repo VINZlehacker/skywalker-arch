@@ -231,7 +231,6 @@ fn load_dm_table(fd: i32, version: [u32; 3], dm_name: &str, sectors_count: u64, 
         ptr::write(buffer.add(spec_offset).cast::<DmTargetSpec>(), target);
         ptr::copy_nonoverlapping(params.as_ptr(), buffer.add(params_offset), params.len());
         *buffer.add(params_offset + params.len()) = 0;
-        println!("{:#x?}", &**storage);
         dm_ioctl(fd, DM_TABLE_LOAD_CMD, buffer.cast::<DmIoctl>(), "DM_TABLE_LOAD failed")?;
     }
     Ok(())
