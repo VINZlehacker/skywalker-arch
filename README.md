@@ -1,12 +1,13 @@
-#### DISCLAIMER: STILL UNDER DEVELOPEMENT
+# DISCLAIMER
+**This project is still under development**
 
-#### Install
+# Install
 Run the following command as root:
 ```bash
 bsdtar -xpvf <path to rootfs.tar.gz> -C / && arch-install
 ```
 
-#### Usage
+# Usage
 ## Enter arch in chroot
 Run the following command as root:
 ```bash
@@ -25,17 +26,17 @@ Run the following command as root:
 arch-boot
 ```
 
-#### Uninstall
+# Uninstall
 Run the following command as root:
 ```bash
 rm -rf /mnt/stateful_partition/arch
 ```
 
-#### Compatibility
+# Compatibility
 - Compatible with the wifi and bluetooth of the skywalker board
 - Graphic acceleration: OpenGL3.1, no Vulkan
 - Integrated keyboard and mousepad are compatible
 - Sound don't work
 
-#### Known issues
+# Known issues
 - You can't enter chroot if you have never be connected to the internet since last reboot
