@@ -1,4 +1,4 @@
 [CM1406 Elan touchpad]
 MatchUdevType=touchpad
 MatchName=*04F3:31C6*
-AttrPressureRange=15:10
+AttrPressureRange=8:6
