@@ -33,10 +33,11 @@ rm -rf /mnt/stateful_partition/arch
 ```
 
 # Compatibility
-- Compatible with the wifi and bluetooth of the skywalker board
+- Has only been tested on `TARKIN_FUTR` boards. May not work perfectly with other skywalker boards. If you have an issue with another skywalker board, feel free to open an issue.
+- Compatible with the wifi but not the bluetooth
 - Graphic acceleration: OpenGL3.1, no Vulkan
 - Integrated keyboard and mousepad are compatible
-- Sound don't work
+- Sound only work with the internal speaker
 
 # Known issues
 - You can't enter chroot if you have never be connected to the internet since last reboot
