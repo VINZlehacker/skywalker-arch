@@ -41,5 +41,4 @@ rm -rf /mnt/stateful_partition/arch
 
 # Known issues
 - You can't enter chroot if you have never be connected to the internet since last reboot
-- Kernel panics on 50% of boots. If a minute after you entered arch-boot the screen is still black, just force reboot and retry
 - Screen's backlight is disabled after the computer exit sleep mode

@@ -10,6 +10,14 @@ index 5f04f3249e5f4..6bbb875d81fee 100644
 +/chromeos/scripts/__pycache__/
 +/boot/arch/arm64/boot/vmlinux.fit
 +/boot/arch/arm64/boot/bootloader.stub
+diff --git a/arch/arm64/boot/bootloader.stub b/arch/arm64/boot/bootloader.stub
+new file mode 100644
+index 0000000000000..a64a5a93fb4ae
+Binary files /dev/null and b/arch/arm64/boot/bootloader.stub differ
+diff --git a/arch/arm64/boot/vmlinux.fit b/arch/arm64/boot/vmlinux.fit
+new file mode 100644
+index 0000000000000..204f283660127
+Binary files /dev/null and b/arch/arm64/boot/vmlinux.fit differ
 diff --git a/drivers/firmware/arm_scmi/tinysys.c b/drivers/firmware/arm_scmi/tinysys.c
 index dc4b643ebdde5..aacd572e39ab0 100644
 --- a/drivers/firmware/arm_scmi/tinysys.c
@@ -152,6 +160,19 @@ index 2f9b3612a047b..0f55a94ce6ceb 100644
  				     "mmap smmu_base failed(%ld)\n",
  				     PTR_ERR(dev->smmu_regmap));
  	}
+diff --git a/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c b/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c
+index 41e575928cd58..6f59516256fd8 100644
+--- a/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c
++++ b/drivers/pinctrl/mediatek/pinctrl-mtk-common-v2.c
+@@ -380,7 +380,7 @@ int mtk_build_eint(struct mtk_pinctrl *hw, struct platform_device *pdev)
+ 	if (count_reg_names < hw->soc->nbase_names)
+ 		return -EINVAL;
+ 
+-	hw->eint = devm_kmalloc(hw->dev, sizeof(*hw->eint), GFP_KERNEL);
++	hw->eint = devm_kzalloc(hw->dev, sizeof(*hw->eint), GFP_KERNEL);
+ 	if (!hw->eint)
+ 		return -ENOMEM;
+ 
 diff --git a/drivers/remoteproc/mtk_vcp_rproc.c b/drivers/remoteproc/mtk_vcp_rproc.c
 index 9b14cf98d36fd..77c9c2302a81d 100644
 --- a/drivers/remoteproc/mtk_vcp_rproc.c
