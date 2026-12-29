@@ -7,7 +7,7 @@ if [[ $EUID -ne 0 ]]; then
 fi
 
 if ! command -v emerge 2>/dev/null 2>&1; then
-	dev_install --only_bootstrap
+	printf "n\n" | dev_install --reinstall
 fi
 
 if ! command -v gpg 2>/dev/null 2>&1; then
