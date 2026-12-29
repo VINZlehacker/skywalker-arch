@@ -1,11 +1,23 @@
 # DISCLAIMER
 **This project is still under development**
 
-# Install
+# Install in dualboot
 Run the following command as root:
 ```bash
-bsdtar -xpvf <path to rootfs.tar.gz> -C / && arch-install
+(bsdtar -xpmvf <path to rootfs.tar.gz> -C / || true) && arch-install
 ```
+And now, it's installed in dualboot, see [Usage](#usage) to learn how to use it.
+
+# Install in eMMC by replacing ChromeOS
+First, install it in dualboot with the instructions above, then, execute this command as root in ChromeOS:
+```bash
+arch-boot
+```
+The Chromebook will imediately reboot on arch, then, after logging in, as root in arch, run:
+```bash
+chromeos-uninstall
+```
+And now, it's installed in eMMC without ChromeOS.
 
 # Usage
 ## Enter arch in chroot
@@ -25,6 +37,29 @@ Run the following command as root:
 ```bash
 arch-boot
 ```
+
+## Always reboot on arch until further notice
+Run the following command as root:
+```bash
+arch-boot-ufn
+```
+To reboot on ChromeOS after that, just run the following command as root in arch
+```bash
+chromeos-boot
+```
+
+## Uninstall arch
+Run the following command as root:
+```bash
+arch-uninstall
+```
+
+## Uninstall ChromeOS
+Run the following command as root in arch:
+```bash
+chromeos-uninstall
+```
+Please notice that if you do that, you will have to use a recovery USB stick if you want to reinstall it.
 
 # Uninstall
 Run the following command as root:

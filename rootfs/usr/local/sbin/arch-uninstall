@@ -1,0 +1,19 @@
+#!/bin/bash
+if [[ $EUID -ne 0 ]]; then
+	echo "This script must be run as root"
+	exit 1
+fi
+
+if ! [[ -e /mnt/stateful_partition/arch ]]; then
+	echo "Arch is not installed"
+	exit 2
+fi
+
+read -rp 'This operation will erase all the datas you have in arch. Are you sure to continue? Type "I ACCEPT" to continue or anything else to cancel: ' confirm
+if [[ "$confirm" == "I ACCEPT" ]]; then
+	echo "Uninstalling arch..."
+	rm -rf /mnt/stateful_partition/arch
+	echo "Arch uninstalled successfuly"
+else
+	echo "You cancelled the operation."
+fi

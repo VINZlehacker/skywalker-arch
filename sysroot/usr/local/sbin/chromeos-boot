@@ -1,0 +1,35 @@
+#!/bin/bash
+set -Eeuo pipefail
+
+if [[ $EUID -ne 0 ]]; then
+	echo "This script must be run as root"
+	exit 1
+fi
+
+if systemd-detect-virt --chroot; then
+	echo "This script cannot be executed from a chroot"
+	exit 2
+fi
+
+if systemd-detect-virt --container; then
+	echo "This script cannot be executed from a container"
+	exit 3
+fi
+
+if [[ -f /.chromeos-removed ]]; then
+	echo "Can't boot ChromeOS: ChromeOS uninstalled"
+	exit 4
+fi
+
+declare -a args=()
+read -ra args < /proc/cmdline
+for arg in "${args[@]}"; do
+	if [[ "$arg" == kern_guid=* ]]; then
+		kern_guid=${arg#kern_guid=}
+	fi
+done
+
+kern_dev="$(findfs "PARTUUID=$kern_guid")"
+cgpt add -i $(lsblk -dnro PARTN "$kern_dev") -P 0 -S 0 -T 0 "/dev/$(lsblk -dnro PKNAME "$kern_dev")"
+sync
+systemctl reboot

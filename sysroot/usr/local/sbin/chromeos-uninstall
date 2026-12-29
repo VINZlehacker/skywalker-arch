@@ -1,0 +1,48 @@
+#!/bin/bash
+set -Eeuo pipefail
+
+if [[ $EUID -ne 0 ]]; then
+	echo "This script must be run as root."
+	exit 1
+fi
+
+if systemd-detect-virt --chroot; then
+	echo "This script cannot be run in chroot."
+	exit 2
+fi
+
+if systemd-detect-virt --container; then
+	echo "This script cannot be run in a container."
+	exit 3
+fi
+
+read -rp 'This operation will erase all the data on ChromeOS. Also, it will break you ChromeOS installation, and you will have to use a recovery USB stick or MiniOS to reinstall it. Are you sure you want to continue? Type "I ACCEPT" to continue or anything else to cancel: ' confirm
+if [[ "$confirm" == "I ACCEPT" ]]; then
+	echo "Uninstalling ChromeOS..."
+	touch /.chromeos-uninstalled
+	declare -a args=()
+	read -ra args < /proc/cmdline
+	for arg in "${args[@]}"; do
+		if [[ "$arg" == kern_guid=* ]]; then
+			kern_guid="${arg#kern_guid=}"
+			break
+		fi
+	done
+	kern_dev="$(findfs "PARTUUID=$kern_guid")"
+	kern_num=$(lsblk -dnro PARTN "$kern_dev")
+	intdisk=/dev/$(lsblk -dnro PKNAME "$kern_dev")
+	if [[ $kern_num -eq 2 ]]; then
+		chromeos_kern_num=4
+	else
+		chromeos_kern_num=2
+	fi
+	cgpt add -i $kern_num -P 15 -S 1 -T 0 $intdisk
+	cgpt add -i $chromeos_kern_num -P 0 -S 0 -T 0 $intdisk
+	if ! systemctl is-active --quiet run-stateful.mount; then
+		systemctl start run-stateful.mount
+	fi
+	find /run/stateful -mindepth 1 -maxdepth 1 ! -name "arch" -exec rm -rf -- {} +
+	echo "Successfuly uninstalled ChromeOS"
+else
+	echo "You canccelled the operation."
+fi
