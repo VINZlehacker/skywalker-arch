@@ -13,7 +13,7 @@ First, install it in dualboot with the instructions above, then, execute this co
 ```bash
 arch-boot
 ```
-The Chromebook will imediately reboot on arch, then, after logging in, as root in arch, run:
+The Chromebook will imediately reboot on arch, then, after logging in, run as root in arch:
 ```bash
 chromeos-uninstall
 ```
@@ -43,12 +43,12 @@ Run the following command as root:
 ```bash
 arch-boot-ufn
 ```
-To reboot on ChromeOS after that, just run the following command as root in arch
+To reboot on ChromeOS after that, just run the following command as root in arch:
 ```bash
 chromeos-boot
 ```
 
-## Uninstall arch
+## Uninstall Arch
 Run the following command as root:
 ```bash
 arch-uninstall
@@ -62,10 +62,7 @@ chromeos-uninstall
 Please notice that if you do that, you will have to use a recovery USB stick if you want to reinstall it.
 
 # Uninstall
-Run the following command as root:
-```bash
-rm -rf /mnt/stateful_partition/arch
-```
+See [Uninstall Arch](#uninstall-arch)
 
 # Compatibility
 - Has only been tested on `TARKIN_FUTR` boards. May not work perfectly with other skywalker boards. If you have an issue with another skywalker board, feel free to open an issue.
