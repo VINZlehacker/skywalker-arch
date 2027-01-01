@@ -74,3 +74,9 @@ See [Uninstall Arch](#uninstall-arch)
 # Known issues
 - You can't enter chroot if you have never be connected to the internet since last reboot
 - Screen's backlight is disabled after the computer exit sleep mode
+
+# Desktop manager
+KDE is installed by default but you're free to use arch-exec to install something else.
+
+# IA
+I hate vibecoding more than windows, so please, don't use AI to do forks, PR or anything involving my project. And before do a fork or something like that, please open an issue or ping me on discord before to ask me to implement the functionality.
