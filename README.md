@@ -64,12 +64,19 @@ Please notice that if you do that, you will have to use a recovery USB stick if 
 # Uninstall
 See [Uninstall Arch](#uninstall-arch)
 
+## Set the wifi region
+In arch, uncomment your country in `/etc/conf.d/wireless-regdom`, then reboot. For example, for France:
+```bash
+WIRELESS_REGDOM="FR"
+```
+
 # Compatibility
 - Has only been tested on `TARKIN_FUTR` boards. May not work perfectly with other skywalker boards. If you have an issue with another skywalker board, feel free to open an issue.
-- Compatible with the wifi but not the bluetooth
+- Compatible with the wifi and the bluetooth (tested with a Bluetooth LE mouse)
 - Graphic acceleration: OpenGL3.1, no Vulkan
 - Integrated keyboard and mousepad are compatible
-- Sound only work with the internal speaker
+- Sound: internal speaker and internal microphone. The headphone jack and HDMI / USB-C audio are configured but have not been tested
+- HDMI output, limited to a 300 MHz pixel clock by the driver (3440x1440 works at 50 Hz, not at 60 Hz)
 
 # Known issues
 - You can't enter chroot if you have never be connected to the internet since last reboot

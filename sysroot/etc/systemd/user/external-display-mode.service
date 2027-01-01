@@ -1,0 +1,13 @@
+[Unit]
+Description=Pick a suitable mode for external displays
+PartOf=graphical-session.target
+After=graphical-session.target plasma-kwin_wayland.service
+ConditionEnvironment=XDG_CURRENT_DESKTOP=KDE
+
+[Service]
+ExecStart=/usr/local/bin/external-display-mode
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

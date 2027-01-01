@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Pick a mode matching the real aspect ratio of an external display (KDE).
+
+The driver of the HDMI bridge (ITE IT61620) rejects modes above 300 MHz, so
+3440x1440@60 is dropped and KDE falls back to a stretched mode. This requests
+the native resolution at a lower refresh rate instead. It only acts when the
+current picture is distorted.
+"""
+import glob, hashlib, json, math, os, select, subprocess, sys, time
+
+MAX_CLOCK_KHZ = 295000
+REFRESH_RATES = (60, 50, 40, 30)
+TOLERANCE = 0.08
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+def cvt_rb_clock(l, h, hz):
+    """Pixel clock (kHz) of a CVT reduced blanking mode."""
+    line = (1e6 / hz - 460) / h
+    vbi = max(int(460 / line) + 1, 3 + 10 + 6)
+    return hz * (h + vbi) * (l + 160) / 1000
+
+
+def parse_edid(e):
+    """Return (physical aspect ratio or None, [(width, height)])."""
+    if len(e) < 128 or e[:8] != b"\x00\xff\xff\xff\xff\xff\xff\x00":
+        return None, []
+    sizes = []
+
+    def dtd(b):
+        if len(b) == 18 and (b[0] or b[1]) and not b[17] & 0x80:
+            l, h = b[2] | (b[4] >> 4) << 8, b[5] | (b[7] >> 4) << 8
+            if l and h:
+                sizes.append((l, h))
+
+    for i in range(54, 126, 18):
+        dtd(e[i:i + 18])
+    for x in range(128, len(e) - 127, 128):
+        b = e[x:x + 128]
+        if b[0] == 0x02 and b[2] >= 4:
+            for i in range(b[2], 127 - 17, 18):
+                dtd(b[i:i + 18])
+        elif b[0] == 0x70:
+            i, end = 5, min(5 + b[2], 127)
+            while i + 3 <= end:
+                tag, n = b[i], b[i + 2]
+                if tag == 0 and n == 0:
+                    break
+                if tag in (0x03, 0x22):
+                    for j in range(i + 3, min(i + 3 + n, end) - 19, 20):
+                        t = b[j:j + 20]
+                        if not t[3] & 0x10:
+                            sizes.append(((t[4] | t[5] << 8) + 1, (t[12] | t[13] << 8) + 1))
+                i += 3 + n
+    return (e[21] / e[22] if e[21] and e[22] else None), sizes
+
+
+def close_to(a, b):
+    return abs(math.log(a / b)) < TOLERANCE
+
+
+def choose(edid, modes, current):
+    """Return None, ("mode", id) or ("add", width, height, hz)."""
+    ratio, sizes = parse_edid(edid)
+    if not sizes:
+        return None
+    ratio = ratio or sizes[0][0] / sizes[0][1]
+    if current and close_to(current["size"]["width"] / current["size"]["height"], ratio):
+        return None
+    matching = [t for t in sizes if close_to(t[0] / t[1], ratio)]
+    if matching:
+        l, h = max(matching, key=lambda t: t[0] * t[1])
+        available = [m for m in modes if (m["size"]["width"], m["size"]["height"]) == (l, h)]
+        if available:
+            return "mode", max(available, key=lambda m: m["refreshRate"])["id"]
+        for hz in REFRESH_RATES:
+            if cvt_rb_clock(l, h, hz) <= MAX_CLOCK_KHZ:
+                return "add", l, h, hz
+    available = [m for m in modes if close_to(m["size"]["width"] / m["size"]["height"], ratio)]
+    if available:
+        return "mode", max(available, key=lambda m: (m["size"]["width"] * m["size"]["height"], m["refreshRate"]))["id"]
+    return None
+
+
+def kscreen(*a):
+    return subprocess.run(["kscreen-doctor", *a], capture_output=True, text=True, timeout=15)
+
+
+def outputs():
+    return {o["name"]: o for o in json.loads(kscreen("-j").stdout)["outputs"] if o.get("connected") and o.get("enabled")}
+
+
+def current(o):
+    return next((m for m in o["modes"] if m["id"] == o.get("currentModeId")), None)
+
+
+def process(seen):
+    connected = {}
+    for c in glob.glob("/sys/class/drm/card*-*"):
+        name = os.path.basename(c).split("-", 1)[1]
+        if name.startswith(("eDP", "LVDS", "DSI", "Writeback")):
+            continue
+        with open(c + "/edid", "rb") as f:
+            e = f.read()
+        if e:
+            connected[name] = e
+    for name in list(seen):
+        if name not in connected:
+            log(name, "disconnected")
+            del seen[name]
+    for name, e in connected.items():
+        key = hashlib.md5(e).hexdigest()
+        if seen.get(name) == key:
+            continue
+        o = outputs().get(name)
+        if not o:
+            continue
+        seen[name] = key
+        a = current(o)
+        plan = choose(e, o["modes"], a)
+        log(name, "current mode", a and a["name"], "decision", plan, "edid", parse_edid(e))
+        if plan and plan[0] == "add":
+            _, l, h, hz = plan
+            r = kscreen("output.%s.addCustomMode.%d.%d.%d.reduced" % (name, l, h, hz * 1000))
+            time.sleep(1)
+            ids = [m for m in outputs()[name]["modes"] if (m["size"]["width"], m["size"]["height"]) == (l, h)]
+            if not ids:
+                log("mode not added:", r.stdout.strip(), r.stderr.strip())
+                continue
+            plan = "mode", min(ids, key=lambda m: abs(m["refreshRate"] - hz))["id"]
+        if plan:
+            r = kscreen("output.%s.mode.%s" % (name, plan[1]))
+            time.sleep(1)
+            a = current(outputs()[name])
+            log(name, "new mode", a and a["name"], r.stderr.strip())
+
+
+def main():
+    seen = {}
+    m = subprocess.Popen(["udevadm", "monitor", "--udev", "--subsystem-match=drm"], stdout=subprocess.PIPE)
+    fd = m.stdout.fileno()
+    retries = 0
+    while m.poll() is None:
+        try:
+            process(seen)
+        except Exception as x:
+            log("error:", repr(x))
+        # KDE may take a while to expose the display: poll a few times after an event.
+        delay = 3 if retries > 0 else None
+        retries -= 1
+        if select.select([fd], [], [], delay)[0]:
+            time.sleep(2)
+            os.read(fd, 65536)
+            retries = 4
+    sys.exit("udevadm stopped")
+
+
+if __name__ == "__main__":
+    main()
